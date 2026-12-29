@@ -750,7 +750,7 @@ internal class AntlrJsonPathSemanticAnalyzerVisitor(
             return false
         }
         if (first.jsonElement.isString) {
-            return first.jsonElement.content < second.jsonElement.content
+            return first.jsonElement.content.isLessByUnicodeScalarValue(second.jsonElement.content)
         }
         return first.jsonElement.longOrNull?.let { firstValue ->
             second.jsonElement.longOrNull?.let { firstValue < it }
@@ -759,6 +759,19 @@ internal class AntlrJsonPathSemanticAnalyzerVisitor(
             second.jsonElement.longOrNull?.let { firstValue < it }
                 ?: second.jsonElement.doubleOrNull?.let { firstValue < it }
         } ?: false
+    }
+
+    private fun String.isLessByUnicodeScalarValue(other: String): Boolean {
+        for (i in 0 until minOf(length, other.length)) {
+            val left = this[i]
+            val right = other[i]
+            if (left == right) continue
+
+            // Supplementary characters sort after every single-unit character.
+            if (left.isHighSurrogate() != right.isHighSurrogate()) return right.isHighSurrogate()
+            return left < right
+        }
+        return length < other.length
     }
 
     // primitives

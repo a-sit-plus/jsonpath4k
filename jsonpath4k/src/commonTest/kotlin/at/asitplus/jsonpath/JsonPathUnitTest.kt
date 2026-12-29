@@ -20,6 +20,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -411,6 +412,14 @@ val JsonPathUnitTest by matrixSuite(matrixConfig { execution= ExecutionMode.Sequ
 
         "2.3.5.  Filter Selector" - {
             "Comparisons" - {
+                val strings = Json.parseToJsonElement("""["a\uE000", "a😀", "a😁", "a"]""")
+                query("\$[?@ < \$[1]]", strings) {
+                    it shouldBe listOf(JsonPrimitive("a\uE000"), JsonPrimitive("a"))
+                }
+                query("\$[?@ > \$[1]]", strings) {
+                    it shouldBe listOf(JsonPrimitive("a😁"))
+                }
+
                 // since this should be compiler agnostic, check whether the evaluation is correct by using
                 // the return list as an indicator for true/false:
                 // - if the result should be true, all children should be returned, otherwise zero
@@ -644,6 +653,9 @@ val JsonPathUnitTest by matrixSuite(matrixConfig { execution= ExecutionMode.Sequ
             }
         ) - {
             compiles("\$[?length(@) < 3]")
+            query("\$[?length(@) == 1]", Json.parseToJsonElement("""["😀", "ab", "e\u0301", "x"]""")) {
+                it shouldBe listOf(JsonPrimitive("😀"), JsonPrimitive("x"))
+            }
             failsTypeCheck("\$[?length(@.*) < 3]")
             compiles("\$[?count(@.*) == 1]")
             failsTypeCheck("\$[?count(1) == 1]")

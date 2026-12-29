@@ -28,15 +28,11 @@ internal val lengthFunctionExtension by lazy {
             is JsonObject -> JsonPrimitive(argument.jsonElement.size.toUInt())
 
             is JsonPrimitive -> if (argument.jsonElement.isString) {
-                JsonPrimitive(
-                    run {
-                        val codePoints =
-                            argument.jsonElement.content.count() + argument.jsonElement.content.count {
-                                it.code > 0xffff
-                            }
-                        codePoints.toUInt()
-                    }
-                )
+                val text = argument.jsonElement.content
+                val pairs = (1 until text.length).count { i ->
+                    text[i].isLowSurrogate() && text[i - 1].isHighSurrogate()
+                }
+                JsonPrimitive((text.length - pairs).toUInt())
             } else null
         }
     }
